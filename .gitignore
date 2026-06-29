@@ -1,0 +1,9 @@
+node_modules/
+tmp/
+*.log
+.env
+.env.local
+bin/yt-dlp
+bin/ffmpeg
+.wrangler/
+dist/

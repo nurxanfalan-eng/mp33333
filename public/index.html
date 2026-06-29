@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MusicFinder — Musiqi Axtar & MP3 Endir</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>" />
+  <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f1a;
+      --surface: #1a1a2e;
+      --surface2: #16213e;
+      --primary: #7c3aed;
+      --primary-hover: #6d28d9;
+      --accent: #06b6d4;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border: rgba(255,255,255,0.08);
+      --card-hover: rgba(124, 58, 237, 0.08);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background animation */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(ellipse at 20% 50%, rgba(124,58,237,0.08) 0%, transparent 50%),
+                  radial-gradient(ellipse at 80% 20%, rgba(6,182,212,0.06) 0%, transparent 50%);
+      animation: bgPulse 8s ease-in-out infinite alternate;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes bgPulse {
+      0% { transform: scale(1) rotate(0deg); }
+      100% { transform: scale(1.05) rotate(2deg); }
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      padding: 48px 20px 36px;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .logo-icon {
+      width: 56px;
+      height: 56px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 8px 32px rgba(124,58,237,0.4);
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    header h1 {
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 16px;
+      margin-top: 8px;
+    }
+
+    /* Search bar */
+    .search-wrapper {
+      position: relative;
+      margin: 0 auto 32px;
+      max-width: 700px;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 0;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+    }
+
+    .search-box:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 4px 32px rgba(124,58,237,0.25);
+    }
+
+    .search-icon {
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      color: var(--text-muted);
+      font-size: 18px;
+    }
+
+    #searchInput {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 16px;
+      padding: 16px 4px;
+    }
+
+    #searchInput::placeholder { color: var(--text-muted); }
+
+    #searchBtn {
+      padding: 14px 28px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      border: none;
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 0 14px 14px 0;
+    }
+
+    #searchBtn:hover { opacity: 0.9; }
+    #searchBtn:active { transform: scale(0.98); }
+    #searchBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Status banner */
+    #statusBanner {
+      text-align: center;
+      padding: 10px 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      display: none;
+    }
+
+    #statusBanner.ready { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: var(--success); }
+    #statusBanner.warning { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); color: #f59e0b; }
+
+    /* Loading */
+    .loading-wrapper {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px;
+      gap: 16px;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-wrapper p { color: var(--text-muted); font-size: 15px; }
+
+    /* Error message */
+    #errorMsg {
+      display: none;
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      color: #fca5a5;
+      padding: 14px 18px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+
+    /* Results */
+    #results { display: flex; flex-direction: column; gap: 12px; }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      animation: fadeSlideIn 0.3s ease forwards;
+      opacity: 0;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-card:hover {
+      background: var(--card-hover);
+      border-color: rgba(124,58,237,0.3);
+      transform: translateY(-2px);
+    }
+
+    .result-thumb {
+      width: 80px;
+      height: 56px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--surface2);
+    }
+
+    .result-info { flex: 1; min-width: 0; }
+
+    .result-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .result-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .result-meta span { display: flex; align-items: center; gap: 4px; }
+
+    .download-btn {
+      flex-shrink: 0;
+      padding: 10px 20px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(124,58,237,0.3);
+    }
+
+    .download-btn:hover {
+      transform: scale(1.04);
+      box-shadow: 0 6px 20px rgba(124,58,237,0.45);
+    }
+
+    .download-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .download-btn.downloading {
+      background: linear-gradient(135deg, #374151, #4b5563);
+      box-shadow: none;
+    }
+
+    .download-btn.done {
+      background: linear-gradient(135deg, var(--success), #059669);
+      box-shadow: 0 4px 12px rgba(16,185,129,0.3);
+    }
+
+    /* Progress bar on button */
+    .btn-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      background: var(--accent);
+      border-radius: 0 0 10px 10px;
+      animation: progressBar 90s linear forwards;
+    }
+
+    @keyframes progressBar {
+      from { width: 0%; }
+      to { width: 95%; }
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+      display: none;
+    }
+
+    .empty-state .icon { font-size: 56px; margin-bottom: 16px; opacity: 0.5; }
+    .empty-state p { font-size: 16px; }
+
+    /* Download notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 1000;
+      max-width: 340px;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.success { border-color: rgba(16,185,129,0.4); }
+    .toast.error { border-color: rgba(239,68,68,0.4); }
+
+    .toast-icon { font-size: 22px; }
+    .toast-text { flex: 1; color: var(--text); line-height: 1.4; }
+    .toast-close { cursor: pointer; color: var(--text-muted); background: none; border: none; font-size: 18px; padding: 0; }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 40px 20px 24px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .result-thumb { width: 64px; height: 44px; }
+      .download-btn { padding: 9px 14px; font-size: 13px; }
+      .result-title { font-size: 14px; }
+      .download-btn span.btn-text { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🎵</div>
+      <h1>MusicFinder</h1>
+    </div>
+    <p>İstənilən mahnının adını və ya sözlərini yazın — MP3 kimi endirin</p>
+  </header>
+
+  <div id="statusBanner"></div>
+
+  <div class="search-wrapper">
+    <div class="search-box">
+      <div class="search-icon"><i class="fas fa-search"></i></div>
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Mahnı adı, sözlər, artist..."
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+      />
+      <button id="searchBtn">
+        <i class="fas fa-magnifying-glass"></i>
+        <span>Axtar</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="errorMsg"></div>
+
+  <div class="loading-wrapper" id="loadingWrapper">
+    <div class="spinner"></div>
+    <p id="loadingText">Axtarılır...</p>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="empty-state" id="emptyState">
+    <div class="icon">🎵</div>
+    <p>Nəticə tapılmadı. Başqa sözlərlə cəhd edin.</p>
+  </div>
+</div>
+
+<footer>
+  <p>🎵 MusicFinder &mdash; Musiqi axtar, MP3 kimi endir</p>
+</footer>
+
+<!-- Toast notification -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toastIcon">✅</span>
+  <span class="toast-text" id="toastText"></span>
+  <button class="toast-close" onclick="hideToast()">✕</button>
+</div>
+
+<script>
+  // Detect backend URL
+  const API_BASE = window.location.origin;
+
+  let toastTimer = null;
+
+  function showToast(msg, type = 'success', duration = 4000) {
+    const toast = document.getElementById('toast');
+    const icon = document.getElementById('toastIcon');
+    const text = document.getElementById('toastText');
+    icon.textContent = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+    text.textContent = msg;
+    toast.className = `toast ${type} show`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, duration);
+  }
+
+  function hideToast() {
+    document.getElementById('toast').classList.remove('show');
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = msg;
+    el.style.display = 'block';
+    setTimeout(() => { el.style.display = 'none'; }, 6000);
+  }
+
+  function setLoading(active, text = 'Axtarılır...') {
+    document.getElementById('loadingWrapper').style.display = active ? 'flex' : 'none';
+    document.getElementById('loadingText').textContent = text;
+    document.getElementById('searchBtn').disabled = active;
+  }
+
+  // Check server status on load
+  async function checkStatus() {
+    try {
+      const res = await fetch(`${API_BASE}/api/status`);
+      const data = await res.json();
+      const banner = document.getElementById('statusBanner');
+
+      if (data.ready) {
+        banner.textContent = '✅ Server hazırdır — axtarış edib MP3 endirə bilərsiniz';
+        banner.className = 'ready';
+        banner.style.display = 'block';
+        setTimeout(() => { banner.style.display = 'none'; }, 4000);
+      } else {
+        let msg = '⚠️  ';
+        if (!data.ytdlp.found) msg += 'yt-dlp quraşdırılmır. ';
+        if (!data.ffmpeg.found) msg += 'FFmpeg tapılmadı. ';
+        msg += 'Endirmə funksiyası məhdud işləyə bilər.';
+        banner.textContent = msg;
+        banner.className = 'warning';
+        banner.style.display = 'block';
+      }
+    } catch (e) {
+      console.warn('Status check failed:', e);
+    }
+  }
+
+  // Search
+  async function doSearch() {
+    const query = document.getElementById('searchInput').value.trim();
+    if (!query) {
+      showError('Zəhmət olmasa axtarış sözü daxil edin.');
+      return;
+    }
+
+    setLoading(true, 'Axtarılır...');
+    document.getElementById('results').innerHTML = '';
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('errorMsg').style.display = 'none';
+
+    try {
+      const res = await fetch(`${API_BASE}/api/search?q=${encodeURIComponent(query)}`);
+      const data = await res.json();
+
+      if (!res.ok) {
+        showError(data.error || 'Axtarış zamanı xəta baş verdi.');
+        setLoading(false);
+        return;
+      }
+
+      setLoading(false);
+      renderResults(data.results || []);
+    } catch (e) {
+      setLoading(false);
+      showError('Serverə qoşulmaq mümkün olmadı. Bir az sonra yenidən cəhd edin.');
+    }
+  }
+
+  function renderResults(results) {
+    const container = document.getElementById('results');
+
+    if (!results.length) {
+      document.getElementById('emptyState').style.display = 'block';
+      return;
+    }
+
+    container.innerHTML = '';
+    results.forEach((item, idx) => {
+      const card = document.createElement('div');
+      card.className = 'result-card';
+      card.style.animationDelay = `${idx * 0.05}s`;
+
+      card.innerHTML = `
+        <img class="result-thumb" src="${item.thumbnail}" alt="${escHtml(item.title)}" loading="lazy" onerror="this.src='data:image/svg+xml,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'80\\' height=\\'56\\'><rect width=\\'100%\\' height=\\'100%\\' fill=\\'%231a1a2e\\'/><text x=\\'50%\\' y=\\'55%\\' font-size=\\'22\\' text-anchor=\\'middle\\' dominant-baseline=\\'middle\\'>🎵</text></svg>'"/>
+        <div class="result-info">
+          <div class="result-title" title="${escHtml(item.title)}">${escHtml(item.title)}</div>
+          <div class="result-meta">
+            <span><i class="fas fa-user"></i> ${escHtml(item.channel)}</span>
+            <span><i class="fas fa-clock"></i> ${item.duration}</span>
+          </div>
+        </div>
+        <button class="download-btn" onclick="downloadMp3('${item.id}', this, '${escAttr(item.title)}')" title="MP3 olaraq endir">
+          <i class="fas fa-download"></i>
+          <span class="btn-text">MP3 Endir</span>
+        </button>
+      `;
+
+      container.appendChild(card);
+    });
+  }
+
+  // Download MP3
+  async function downloadMp3(videoId, btn, title) {
+    if (btn.disabled) return;
+
+    btn.disabled = true;
+    btn.classList.add('downloading');
+    btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> <span class="btn-text">Yüklənir...</span>`;
+
+    showToast('MP3 hazırlanır, zəhmət olmasa gözləyin...', 'info', 60000);
+
+    try {
+      const url = `${API_BASE}/api/download?id=${encodeURIComponent(videoId)}&title=${encodeURIComponent(title)}`;
+
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        let errMsg = 'Endirmə zamanı xəta baş verdi.';
+        try {
+          const errData = await response.json();
+          if (errData.error) errMsg = errData.error;
+        } catch (e) {}
+
+        btn.disabled = false;
+        btn.classList.remove('downloading');
+        btn.innerHTML = `<i class="fas fa-download"></i> <span class="btn-text">MP3 Endir</span>`;
+        showToast(errMsg, 'error', 6000);
+        return;
+      }
+
+      // Get filename from headers
+      let filename = `${title || 'music'}.mp3`;
+      const cd = response.headers.get('Content-Disposition');
+      if (cd) {
+        const match = cd.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (match && match[1]) {
+          filename = decodeURIComponent(match[1].replace(/['"]/g, ''));
+        }
+      }
+
+      // Create blob and trigger download
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+
+      btn.classList.remove('downloading');
+      btn.classList.add('done');
+      btn.innerHTML = `<i class="fas fa-check"></i> <span class="btn-text">Endirildi!</span>`;
+
+      showToast(`✅ "${title}" uğurla endirildi!`, 'success', 4000);
+
+      // Reset button after 4 seconds
+      setTimeout(() => {
+        btn.classList.remove('done');
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fas fa-download"></i> <span class="btn-text">MP3 Endir</span>`;
+      }, 4000);
+
+    } catch (e) {
+      console.error('Download error:', e);
+      btn.disabled = false;
+      btn.classList.remove('downloading');
+      btn.innerHTML = `<i class="fas fa-download"></i> <span class="btn-text">MP3 Endir</span>`;
+      showToast('Şəbəkə xətası. Yenidən cəhd edin.', 'error', 5000);
+    }
+  }
+
+  function escHtml(str) {
+    return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function escAttr(str) {
+    return (str || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
+  }
+
+  // Event listeners
+  document.getElementById('searchBtn').addEventListener('click', doSearch);
+  document.getElementById('searchInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') doSearch();
+  });
+
+  // Init
+  checkStatus();
+</script>
+</body>
+</html>
